@@ -9,7 +9,8 @@ Request fields
   root         required. {"kind": "event"|"question"|"birth", "date": "YYYY-MM-DD" or "now",
                "time": "HH:MM", ["HH:MM","HH:MM"] for a range, or null when unknown,
                "place": "Ankara" or "London, GB" or {"lat":..,"lon":..,"tz":".."}, "fold": 0|1}
-  window       optional. {"from": "YYYY-MM-DD", "to": "YYYY-MM-DD"} transits to the root chart
+  window       optional. {"from": "YYYY-MM-DD", "to": "YYYY-MM-DD", "focus": ["Sun", "Moon", "Asc"]}
+               transits to the root chart; focus keeps only those root points
   long_term    optional. "YYYY-MM-DD" progressions, solar arc, profection, solar return
   relocate     optional. ["Berlin", ...] the root moment seen from other cities
   birth        optional. a second moment, compared with the root chart
@@ -48,7 +49,7 @@ def run(req):
     out = {"engine": __version__, "zodiac": "tropical", "node_and_lilith": "mean", "root": result}
     if req.get("window"):
         lo, hi = timing.window(req["window"], m["place"]["tz"])
-        out["transits"] = timing.transits(lons, lo, hi, m["place"]["tz"])
+        out["transits"] = timing.transits(lons, lo, hi, m["place"]["tz"], req["window"].get("focus"))
     if req.get("long_term"):
         out["long_term"] = timing.long_term(middle, m["place"], clock.parse_date(req["long_term"]), lons, exact, used)
     if req.get("relocate"):

@@ -36,9 +36,13 @@ def movers(span):
     return out
 
 
-def transits(targets, lo, hi, tz):
+def transits(targets, lo, hi, tz, focus=None):
     """Exact hits, near misses at stations, stations, sign changes and eclipses."""
     span = hi - lo
+    if focus:
+        if not isinstance(focus, list) or set(focus) - set(targets):
+            raise InputError("bad_focus", "focus must list points of the root chart.", available=sorted(targets))
+        targets = {k: targets[k] for k in focus}
     targets = {k: v for k, v in targets.items() if k != "SouthNode"}
     hits, stations, ingresses = [], [], []
     for body in movers(span):
@@ -54,7 +58,8 @@ def transits(targets, lo, hi, tz):
                 for i in range(n):
                     if (f[i] < 0) != (f[i + 1] < 0) and abs(f[i] - f[i + 1]) < 90:
                         t = sky.root(lambda x: diff(sky.lon(body, x), goal), grid[i], grid[i + 1], 1e-3)
-                        hits.append((t, {"transit": body, "aspect": label, "root_point": name, "exact": True}))
+                        hits.append((t, {"transit": body, "aspect": label, "root_point": name, "exact": True,
+                                         "retrograde": f[i] > f[i + 1]}))
                     elif 0 < i and abs(f[i]) <= 1 and abs(f[i]) < abs(f[i - 1]) and abs(f[i]) <= abs(f[i + 1]) \
                             and f[i - 1] * f[i + 1] > 0 and f[i] * f[i + 1] > 0 and (f[i] - f[i - 1]) * (f[i + 1] - f[i]) < 0:
                         hits.append((grid[i], {"transit": body, "aspect": label, "root_point": name,

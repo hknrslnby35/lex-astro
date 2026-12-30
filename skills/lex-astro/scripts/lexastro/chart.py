@@ -232,13 +232,19 @@ def compute(m, system=None):
         if name in PLANETS + ("Chiron",) and name not in ("Sun", "Moon"):
             retro = {x[name][1] < 0 for x in samples}
             row["retrograde"] = retro.pop() if len(retro) == 1 else None
+        if name in CLASSICAL and row["sign"]:
+            row["dignity_by_sign"] = dignity.by_sign(name, row["sign"])
         table[name] = row
     sets = []
     for x in samples:
-        sets.append({(a["a"], a["b"], a["aspect"]): a["orb"] for a in
+        sets.append({(a["a"], a["b"], a["aspect"]): a for a in
                      aspect_list({k: v for k, v in x.items() if k != "TrueNode"})})
-    stable = [{"a": k[0], "b": k[1], "aspect": k[2], "orb_max": max(s[k] for s in sets)}
-              for k in sets[0] if all(k in s for s in sets)]
+    stable = []
+    for k in sets[0]:
+        if all(k in s for s in sets):
+            phases = {s[k]["phase"] for s in sets}
+            stable.append({"a": k[0], "b": k[1], "aspect": k[2], "orb_max": max(s[k]["orb"] for s in sets),
+                           "phase": phases.pop() if len(phases) == 1 else "exact_during_interval"})
     result = {"utc_from": first.strftime("%Y-%m-%d %H:%M"), "utc_to": second.strftime("%Y-%m-%d %H:%M"),
               "bodies": table, "stable_aspects": sorted(stable, key=lambda a: a["orb_max"]),
               "omitted": ["Fortune", "moon_void_of_course", "planetary_hour"]}

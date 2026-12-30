@@ -18,6 +18,13 @@ CHALDEAN = ("Saturn", "Jupiter", "Mars", "Sun", "Venus", "Mercury", "Moon")
 FACES = tuple(CHALDEAN[(2 + i) % 7] for i in range(36))  # Mars rules the first face of Aries
 
 
+def by_sign(planet, sign):
+    """Sign-level dignities only, for days when the exact degree is unknown."""
+    s = SIGNS.index(sign)
+    return ([n for n, ok in (("domicile", RULERS[s] == planet), ("exaltation", EXALTED.get(s) == planet),
+                             ("detriment", RULERS[(s + 6) % 12] == planet), ("fall", EXALTED.get((s + 6) % 12) == planet)) if ok])
+
+
 def of(planet, lon, day):
     """List of dignities and debilities. `day` may be None when the time is unknown."""
     s, deg = int(lon // 30) % 12, lon % 30

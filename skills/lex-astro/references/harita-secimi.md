@@ -50,4 +50,8 @@ Soru anlaşıldığı an ve kullanıcının bulunduğu şehir kullanılır. `que
 | Saat bilinmiyor | Burçlar ve `stable_aspects`; ev, köşe ve Şans Noktası yok. Ay'ın burcu `null` ise iki olasılığı da belirt |
 | Saat aralığı | Yalnızca `house` değeri dolu olan gezegenlerin evi okunur |
 | Başlangıç bilinmiyor | Soru haritası |
+| Kullanıcının şehri bilinmiyor ve sorulamıyor | Ülkenin başkentini varsay, bunu söyle. `relocate` ile iki üç uzak şehri dene; yalnızca bütün şehirlerde aynı kalan ev yöneticileri kullanılır, ev yerleşimleri kullanılmaz. Güç en fazla "karışık" olur |
+| Ülke var, şehir yok | Başkenti temsilen kullan ve söyle |
+| Mevsim söylenmiş | Kuzey yarımkürede ilkbahar Mart-Mayıs, yaz Haziran-Ağustos, sonbahar Eylül-Kasım, kış Aralık-Şubat |
+| Sorulan dönem geçmişte kalmış | Okumayı yap, geriye dönük olduğunu söyle |
 | 1970 öncesi | Saat diliminin daha az kesin olduğunu belirt |

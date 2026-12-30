@@ -39,6 +39,8 @@ Karşı tarafı olmayan bir başvuruda 7. evi zorlama; 1. ve 10. ev arasındaki 
 | Göç, vatandaşlık | 9, 12 | Jüpiter, Ay |
 | Ceza süreci (önce `sinirlar.md`) | 12 | Mars, Satürn |
 
+"Uzlaşma" vergi, ticari anlaşma veya ceza süreci anlamına gelebilir. Hangisi olduğu belli değilse sor; sorulamıyorsa ceza dışı kabul et ve bunu söyle. Ceza ise önce `sinirlar.md`.
+
 ## Ev yöneticisi
 
 `house_cusps` listesindeki `ruler`, o evin geleneksel yöneticisidir. Evin durumu önce yöneticisinden, sonra evin içindeki gezegenlerden okunur.

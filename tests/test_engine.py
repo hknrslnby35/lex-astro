@@ -140,6 +140,16 @@ class Requests(unittest.TestCase):
         self.assertIsNone(wide["root"]["bodies"]["Sun"]["house"])
         self.assertEqual(narrow["root"]["bodies"]["Sun"]["house"], 10)
 
+    def test_focus_and_sign_dignity(self):
+        w = {"from": "2026-09-01", "to": "2026-11-30", "focus": ["Sun", "Asc"]}
+        _, r, _ = ask({"root": ANKARA, "window": w})
+        self.assertEqual({x["root_point"] for x in r["transits"]["aspects_to_root"]}, {"Sun", "Asc"})
+        status, r, _ = ask({"root": dict(ANKARA, time=None), "window": w})
+        self.assertEqual((status, r["error"]["code"]), (2, "bad_focus"))
+        _, r, _ = ask({"root": dict(ANKARA, date="2026-03-12", time=None)})
+        self.assertEqual(r["root"]["bodies"]["Mercury"]["dignity_by_sign"], ["detriment", "fall"])
+        self.assertTrue(all("phase" in a for a in r["root"]["stable_aspects"]))
+
     def test_errors_are_json(self):
         cases = {"bad_json": b"{", "missing_root": b"{}", "unknown_field": b'{"name":"x"}'}
         for code, raw in cases.items():

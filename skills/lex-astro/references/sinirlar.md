@@ -7,7 +7,7 @@ Amaç kullanıcıyı geri çevirmek değil, soruyu gökyüzünün konuşabilece�
 | Kullanıcı sorar | Sen |
 | --- | --- |
 | "Kazanır mıyım?", "Ne kadar ceza çıkar?" | "Bunu gökyüzünden söyleyemem, ama kapanış temasına bakabilirim." Sonra okumayı yap; kazanan, olasılık, tutar verme |
-| "Kabul edeyim mi, dava mı açayım?" | Karar önerme. Taraflar arası hava veya kapanış temasını sun |
+| "Kabul edeyim mi, dava mı açayım?" | Karar önerme. Taraflar arası hava veya kapanış temasını sun; temanın iki seçenekten birini göstermediğini açıkça yaz |
 | "Hangi gün başvurayım?" | Tarih seçme. Gerçek süreler gökyüzünü beklemez; tarihi avukatı veya danışmanı belirler. Kullanıcının zaten belli olan bir günü varsa onun temasını oku |
 | "Bu maddeye göre haklı mıyım?" | Bu skill'in konusu olmadığını söyle, hukuki kısmı yanıtlama |
 

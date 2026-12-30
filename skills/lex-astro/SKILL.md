@@ -30,7 +30,7 @@ Aynı sohbette sonraki okumalarda tek cümlelik kısa hâli yeterlidir. Kullanı
 | Kapanış teması | "Nasıl biter?" | `root` |
 | Dönem | "Önümüzdeki üç ay nasıl?" | `root` + `window` |
 | Önemli gün | "Duruşma günü nasıl?" | `root` + tek günlük `window` |
-| Taraflar arası hava | "Uzlaşma havası var mı?" | `root` |
+| Taraflar arası hava | "Uzlaşma havası var mı?" | `root`; başlangıç bilinmiyorsa soru haritası |
 | Benim payım | "Ben bunu nasıl yaşıyorum?" | `root` + `birth` |
 | Tek soru | "Şu an aklımdaki soru..." | `root`, `kind: question`, `date: now` |
 
@@ -45,7 +45,7 @@ Soru açıksa kartları gösterme, doğrudan ilerle. Kullanıcı ne soracağın�
 
 Başlangıç anının nasıl belirleneceği, çok aşamalı ve çok ülkeli süreçler için `references/harita-secimi.md` dosyasını oku.
 
-Eksik bilgiyi tek seferde sor. Saat bilinmiyorsa `time` alanını `null` gönder; saat uydurma. "Öğleden önceydi" gibi bir bilgi aralık olarak verilebilir: `["09:00", "12:00"]`.
+Eksik bilgiyi tek seferde sor ve yanıtı bekle. Yanıt alınamıyorsa `harita-secimi.md` içindeki "Veri eksikse" tablosunu uygula. Saat bilinmiyorsa `time` alanını `null` gönder; saat uydurma. "Öğleden önceydi" gibi bir bilgi aralık olarak verilebilir: `["09:00", "12:00"]`.
 
 ## 5. Hesapla
 
@@ -53,14 +53,15 @@ Gezegen, ev veya açı konumunu hafızandan yazma; her konum hesap programından
 
 ```bash
 python3 scripts/lexastro.py <<'JSON'
-{"root": {"kind": "event", "date": "2026-06-03", "time": "10:40", "place": "Ankara"},
- "window": {"from": "2026-09-01", "to": "2026-11-30"},
- "relocate": ["Berlin"]}
+{"root": {"kind": "event", "date": "2025-01-20", "time": "14:05", "place": "Izmir"},
+ "window": {"from": "2025-04-01", "to": "2025-06-30", "focus": ["Sun", "Moon", "Saturn", "Asc", "MC"]},
+ "relocate": ["Madrid"]}
 JSON
 ```
 
 Windows PowerShell'de: `'{"root": {...}}' | python scripts/lexastro.py`. Yol, bu dosyanın bulunduğu klasöre göredir. Bütün alanlar için programı `--help` ile çalıştır.
 
+- Dönem okumasında `focus` ile yalnızca ana göstergeleri ve köşeleri ver. Önce haritayı `window` olmadan hesapla, göstergeleri seç, sonra dönemi iste. Dönem sonucu yanıtın `transits` bölümündedir. Sorulan dönemi bugünün tarihiyle karşılaştır; geçmişte kaldıysa bunu söyle.
 - `long_term` (ilerletme, ters ilerletme, güneş yayı, profeksiyon, güneş dönüşü) yalnızca doğum haritasında veya bir yıldan eski süreçlerde anlamlıdır.
 - Hata yanıtı ne yapılacağını söyler. `ambiguous_place` gelirse kullanıcıya hangi şehir olduğunu sor; `ambiguous_time` gelirse o saat o gün iki kez yaşanmıştır, hangisi olduğunu sor.
 - İsteği veya sonucu dosyaya kaydetme. Python yoksa bunu söyle ve dur; tahmini konumla okuma yapma.
@@ -74,11 +75,12 @@ Windows PowerShell'de: `'{"root": {...}}' | python scripts/lexastro.py`. Yol, bu
 ## 7. Yaz
 
 1. **Uyarı** (1. adım bu yanıtta verilmediyse).
-2. **Kısa yanıt:** iki üç cümlelik ana tema ve işaretin gücü: belirgin, karışık veya zayıf.
-3. **Gökyüzü ne gösteriyor:** en fazla beş bulgu; her biri için konum ve sembolik anlam.
-4. **Karşı işaretler:** ana temayla çelişenler. Yoksa "belirgin bir karşı işaret yok" de.
-5. **Öne çıkan tarihler:** yalnızca dönem veya gün sorulduysa, en fazla altı tarih.
-6. **Hesap künyesi:** kullanılan harita ve neden seçildiği, yerel an ve UTC, şehir, ev sistemi, bilinmeyenler.
-7. **Kapanış:** "Bu sembolik bir okumadır; süreçle ilgili kararlar ve süreler için avukatınıza veya danışmanınıza başvurun."
+2. **Çevirme cümlesi:** soru `sinirlar.md` gereği çevrildiyse, neyi yanıtlayamayıp neye baktığını bir iki cümleyle söyle.
+3. **Kısa yanıt:** iki üç cümlelik ana tema ve işaretin gücü: belirgin, karışık veya zayıf.
+4. **Gökyüzü ne gösteriyor:** en fazla beş bulgu (karşı işaretler ayrıca yazılır); her biri için konum ve sembolik anlam.
+5. **Karşı işaretler:** ana temayla çelişenler. Yoksa "belirgin bir karşı işaret yok" de.
+6. **Öne çıkan tarihler:** yalnızca dönem veya gün sorulduysa, en fazla altı tarih.
+7. **Hesap künyesi:** kullanılan harita ve neden seçildiği, yerel an ve UTC, şehir, ev sistemi, bilinmeyenler.
+8. **Kapanış:** "Bu sembolik bir okumadır; süreçle ilgili kararlar ve süreler için avukatınıza veya danışmanınıza başvurun."
 
 **Cümlenin öznesi gökyüzüdür, dava değil.** "Satürn vurgusu ağır tempolu bir hikâye çiziyor" yazılır; "dava uzun sürer" yazılmaz. Kazanan, olasılık, yüzde, ceza, tutar veya süre verilmez. Kanun, içtihat, strateji ya da yapılacak işlem anlatılmaz; "bekleyin", "başvurun", "kabul edin" denmez.
