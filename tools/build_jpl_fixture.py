@@ -11,7 +11,9 @@ from concurrent.futures import ThreadPoolExecutor
 DATES = [2415100.5, 2422222.25, 2430000.5, 2437777.75, 2443210.5, 2447892.0, 2451545.0, 2455555.5, 2461203.8, 2463000.5,
          2467890.5, 2474747.25, 2481234.5, 2488000.5]
 BODIES = {"Sun": "10", "Moon": "301", "Mercury": "199", "Venus": "299", "Mars": "499", "Jupiter": "599", "Saturn": "699",
-          "Uranus": "799", "Neptune": "899", "Pluto": "999", "Chiron": "DES=2002060;"}
+          "Uranus": "799", "Neptune": "899", "Pluto": "999", "Chiron": "DES=2002060;",
+          "Ceres": "DES=2000001;", "Pallas": "DES=2000002;", "Juno": "DES=2000003;", "Vesta": "DES=2000004;",
+          "Astraea": "DES=2000005;", "Themis": "DES=2000024;", "Justitia": "DES=2000269;", "Eris": "DES=2136199;"}
 
 
 def fetch(item):

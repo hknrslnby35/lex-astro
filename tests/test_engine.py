@@ -12,7 +12,7 @@ SCRIPTS = os.path.join(HERE, "..", "skills", "lex-astro", "scripts")
 sys.path.insert(0, SCRIPTS)
 sys.dont_write_bytecode = True
 
-from lexastro import chart, clock, dignity, houses, places, sky  # noqa: E402
+from lexastro import chart, clock, dignity, houses, places, sky, testimony  # noqa: E402
 from lexastro.errors import InputError  # noqa: E402
 
 
@@ -123,7 +123,7 @@ class Requests(unittest.TestCase):
         _, r, _ = ask({"root": dict(ANKARA, date="2020-06-03"), "long_term": "2026-10-01"})
         ret = r["long_term"]["solar_return"]
         self.assertTrue(ret["local"].startswith("2026-06-0"))
-        self.assertAlmostEqual(ret["bodies"]["Sun"]["longitude"], r["root"]["bodies"]["Sun"]["longitude"], 3)
+        self.assertEqual(ret["bodies"]["Sun"]["position"], r["root"]["bodies"]["Sun"]["position"])
 
     def test_unknown_time_never_shows_houses(self):
         _, r, _ = ask({"root": dict(ANKARA, time=None), "window": {"from": "2026-09-01", "to": "2026-09-30"},
@@ -144,6 +144,8 @@ class Requests(unittest.TestCase):
         w = {"from": "2026-09-01", "to": "2026-11-30", "focus": ["Sun", "Asc"]}
         _, r, _ = ask({"root": ANKARA, "window": w})
         self.assertEqual({x["root_point"] for x in r["transits"]["aspects_to_root"]}, {"Sun", "Asc"})
+        _, r, _ = ask({"root": ANKARA, "window": dict(w, focus=["Contention"])})
+        self.assertEqual({x["root_point"] for x in r["transits"]["aspects_to_root"]}, {"Contention"})
         status, r, _ = ask({"root": dict(ANKARA, time=None), "window": w})
         self.assertEqual((status, r["error"]["code"]), (2, "bad_focus"))
         _, r, _ = ask({"root": dict(ANKARA, date="2026-03-12", time=None)})
@@ -167,6 +169,109 @@ class Requests(unittest.TestCase):
         _, r, _ = ask({"root": {"date": "2026-06-21", "time": "12:00", "place": {"lat": 69.65, "lon": 18.96, "tz": "Europe/Oslo"}}})
         self.assertEqual(r["root"]["note"], "polar_latitude_whole_sign_used")
         self.assertIsNone(r["root"]["planetary_hour"])
+
+
+class Matter(unittest.TestCase):
+    SPEC = {"houses": [8, 12], "planets": ["Mercury"]}
+
+    def test_lots_follow_sect(self):
+        lons = {"Asc": 100., "Sun": 10., "Moon": 50., "Mercury": 20., "Venus": 40., "Mars": 200., "Jupiter": 230., "Saturn": 300.}
+        cusps = [100. + 30 * i for i in range(12)]
+        day, night = testimony.lots(lons, cusps, True), testimony.lots(lons, cusps, False)
+        self.assertEqual((day["Fortune"], day["Spirit"]), (140, 60))
+        self.assertEqual((night["Fortune"], night["Spirit"]), (60, 140))
+        self.assertEqual((day["Contention"], night["Contention"]), (130, 70))      # Mars to Jupiter by day
+        self.assertEqual((day["Nemesis"], night["Nemesis"]), (300, 340))           # Saturn to Fortune by day
+        self.assertEqual((day["Necessity"], day["Victory"]), (220, 270))
+        self.assertEqual(day["Substance"], night["Substance"])                      # not reversed
+
+    def test_significators_and_links(self):
+        code, r, err = ask({"root": ANKARA, "matter": self.SPEC})
+        self.assertEqual((code, err), (0, ""))
+        m, root = r["matter"], r["root"]
+        rulers = {c["house"]: c["ruler"] for c in root["house_cusps"]}
+        self.assertEqual({h["house"]: h["ruler"] for h in m["houses"]}, {h: rulers[h] for h in (1, 7, 10, 4, 8, 12)})
+        self.assertEqual(m["lots"]["Fortune"]["position"], root["bodies"]["Fortune"]["position"])
+        link = next(x for x in m["links"] if x["link"] == "direct")
+        t = clock.days(clock.to_utc(dt.date.fromisoformat(link["exact"][:10]), dt.time.fromisoformat(link["exact"][11:]), "Europe/Istanbul")[0])
+        angle = {n: a for a, n in chart.ASPECTS}[link["aspect"]]
+        self.assertLess(abs(abs(sky.diff(sky.lon(link["a"], t), sky.lon(link["b"], t))) - angle), .05)
+        sun_saturn = next(x for x in m["links"] if {x["a"], x["b"]} == {"Sun", "Saturn"})
+        self.assertEqual((sun_saturn["link"], sun_saturn["in_orb"]["phase"]), ("none", "separating"))
+
+    def test_other_side_turns_with_the_user(self):
+        _, r, _ = ask({"root": ANKARA, "matter": {"user": 7}})
+        self.assertEqual([h["house"] for h in r["matter"]["houses"]], [7, 1, 10, 4])
+        _, r, _ = ask({"root": ANKARA, "matter": {"other": None}})
+        self.assertEqual([h["role"] for h in r["matter"]["houses"]], ["user", "authority", "closing"])
+
+    def test_unknown_time_keeps_only_planets(self):
+        _, r, _ = ask({"root": dict(ANKARA, time=None), "matter": dict(self.SPEC, planets=["Mercury", "Moon"])})
+        m = r["matter"]
+        self.assertEqual(set(m["significators"]), {"Mercury"})
+        for word in ('"house"', '"Asc"', '"lots"', "links"):
+            self.assertNotIn(word, json.dumps(m))
+        _, r, _ = ask({"root": dict(ANKARA, time=["10:35", "10:45"]), "matter": {}})
+        self.assertEqual(r["matter"]["houses"][0]["ruler"], "Sun")
+
+    def test_bad_input(self):
+        for bad in ({"user": 13}, {"houses": "8"}, {"planets": ["Vulcan"]}, {"name": "x"}, {"user": "1"}, {"houses": ["8"]}, []):
+            status, r, err = ask({"root": ANKARA, "matter": bad})
+            self.assertEqual((status, r["error"]["code"], err), (2, "bad_matter", ""), bad)
+        status, r, _ = ask({"root": ANKARA, "moments": ANKARA})
+        self.assertEqual((status, r["error"]["code"]), (2, "bad_moments"))
+
+
+class Timing(unittest.TestCase):
+    def test_lunations_match_eclipses(self):
+        a, b = (clock.days(dt.datetime(2026, m, 1, tzinfo=clock.UTC)) for m in (8, 9))
+        moons = sky.lunations(a, b)
+        self.assertEqual([n for _, n in moons], ["new_moon", "full_moon"])
+        for (t, _), (e, _, _) in zip(moons, sky.eclipses(a, b)):
+            self.assertLess(abs(t - e), .05)
+
+    def test_young_chart_gets_forward_and_converse_timing(self):
+        _, r, _ = ask({"root": ANKARA, "long_term": "2026-10-15"})
+        lt = r["long_term"]
+        for key in ("tertiary_progression", "tertiary_converse", "minor_progression", "converse_transits", "monthly_profection", "lunar_return"):
+            self.assertIn(key, lt)
+        self.assertNotIn("secondary_progression", lt)
+        self.assertEqual((lt["monthly_profection"]["completed_months"], lt["monthly_profection"]["house"]), (4, 5))
+        self.assertEqual(lt["lunar_return"]["bodies"]["Moon"]["position"], r["root"]["bodies"]["Moon"]["position"])
+        _, r, _ = ask({"root": dict(ANKARA, date="2020-06-03"), "long_term": "2026-10-01"})
+        for key in ("secondary_progression", "secondary_converse", "solar_arc", "converse_solar_arc"):
+            self.assertIn(key, r["long_term"])
+        self.assertAlmostEqual(r["long_term"]["solar_arc"]["arc"], -r["long_term"]["converse_solar_arc"]["arc"], 1)
+
+    def test_active_spans_contain_exact_hits(self):
+        _, r, _ = ask({"root": ANKARA, "window": {"from": "2026-07-01", "to": "2027-06-30", "focus": ["Sun", "Asc"]}})
+        t = r["transits"]
+        spans = [(s["transit"], s["aspect"], s["root_point"], s["date"], s["until"]) for s in t["active_spans"]]
+        slow = [h for h in t["aspects_to_root"] if h.get("exact", True) and h["transit"] in ("Saturn", "Uranus", "Neptune", "Pluto")]
+        self.assertTrue(slow)
+        for h in slow:
+            self.assertTrue(any(s[:3] == (h["transit"], h["aspect"], h["root_point"]) and s[3] <= h["date"] <= s[4] for s in spans), h)
+
+    def test_moments(self):
+        _, r, _ = ask({"root": ANKARA, "moments": [{"label": "hearing", "date": "2026-10-15", "time": "11:00", "place": "Ankara"},
+                                                   {"date": "2026-11-15", "time": None, "place": "Ankara"}]})
+        self.assertEqual(r["moments"][0]["label"], "hearing")
+        self.assertIn("angles", r["moments"][0])
+        self.assertNotIn("angles", r["moments"][1])
+
+
+class Output(unittest.TestCase):
+    def test_full_timing_request_stays_readable(self):
+        """Agent tools often cut output near 30,000 characters."""
+        focus = ["Saturn", "Moon", "Mars", "Venus", "Sun", "Mercury", "Jupiter", "Asc", "MC", "Contention"]
+        root = {"date": "2025-11-18", "time": "11:20", "place": "Istanbul"}
+        requests = ({"root": root, "matter": {"houses": [2, 8, 3], "planets": ["Venus", "Mercury", "Jupiter"]}},
+                    {"root": root, "brief": True, "window": {"from": "2026-11-30", "to": "2027-06-30", "focus": focus}, "long_term": "2027-01-14",
+                     "moments": [dict(root, label="hearing", date="2027-01-14", time="14:00")]})
+        for req in requests:
+            p = subprocess.run([sys.executable, os.path.join(SCRIPTS, "lexastro.py")], input=json.dumps(req).encode(), capture_output=True, timeout=60)
+            self.assertLess(len(p.stdout.decode()), 30000)
+            self.assertNotIn("error", json.loads(p.stdout))
 
 
 class Safety(unittest.TestCase):

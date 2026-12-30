@@ -1,4 +1,5 @@
 """Geocentric apparent positions, true ecliptic and equinox of date."""
+import functools
 import json
 import math
 import os
@@ -13,6 +14,8 @@ OUTER = ("Uranus", "Neptune", "Pluto")
 PLANETS = CLASSICAL + OUTER
 AU_PER_DAY_LIGHT = 173.1446326846693
 _CHIRON = os.path.join(_HERE, "data", "chiron.json")
+_MINOR = os.path.join(_HERE, "data", "minor.json")
+MINOR = ("Ceres", "Pallas", "Juno", "Vesta", "Astraea", "Themis", "Justitia", "Eris")
 
 
 def norm(x):
@@ -68,34 +71,38 @@ def _true_node(d):
     return norm(math.degrees(math.atan2(hx, -hy)))
 
 
-_chiron = None
-
-
 def has_chiron():
     return os.path.exists(_CHIRON)
 
 
-def _chiron_helio(tt):
-    """Cubic Hermite interpolation of heliocentric J2000 equatorial state vectors."""
-    global _chiron
-    if _chiron is None:
+@functools.lru_cache(maxsize=None)
+def _orbits():
+    with open(_MINOR, encoding="utf-8") as f:
+        out = json.load(f)
+    if has_chiron():
         with open(_CHIRON, encoding="utf-8") as f:
-            _chiron = json.load(f)
-    h = _chiron["step_days"]
-    x = (tt - _chiron["start_tt"]) / h
-    i = min(max(int(math.floor(x)), 0), len(_chiron["states"]) - 2)
+            out["Chiron"] = json.load(f)
+    return out
+
+
+def _small_helio(body, tt):
+    """Cubic Hermite interpolation of heliocentric J2000 equatorial state vectors."""
+    orbit = _orbits()[body]
+    h = orbit["step_days"]
+    x = (tt - orbit["start_tt"]) / h
+    i = min(max(int(math.floor(x)), 0), len(orbit["states"]) - 2)
     u = x - i
-    a, b = _chiron["states"][i], _chiron["states"][i + 1]
+    a, b = orbit["states"][i], orbit["states"][i + 1]
     c0, c1, c2, c3 = 2*u**3 - 3*u*u + 1, u**3 - 2*u*u + u, -2*u**3 + 3*u*u, u**3 - u*u
     return [c0*a[k] + c1*h*a[k+3] + c2*b[k] + c3*h*b[k+3] for k in range(3)]
 
 
-def _chiron_lonlat(d):
+def _small_lonlat(body, d):
     t = _time(d)
     e = A.HelioVector(A.Body.Earth, t)
     lt = 0.0
     for _ in range(3):
-        c = _chiron_helio(t.tt - lt)
+        c = _small_helio(body, t.tt - lt)
         g = [c[0] - e.x, c[1] - e.y, c[2] - e.z]
         lt = math.sqrt(sum(k * k for k in g)) / AU_PER_DAY_LIGHT
     # Annual aberration, first order in v/c.
@@ -105,6 +112,35 @@ def _chiron_lonlat(d):
     return _lonlat(A.Vector(g[0], g[1], g[2], t), t)
 
 
+# J2000 right ascension and declination in degrees, proper motion in mas/year (Hipparcos, rounded).
+STARS = {
+    "Algol": (47.0422, 40.9556, 2, -1), "Aldebaran": (68.9802, 16.5093, 63, -189),
+    "Sirius": (101.2872, -16.7161, -546, -1223), "Regulus": (152.0930, 11.9672, -249, 5),
+    "Vindemiatrix": (195.5442, 10.9592, -275, 20), "Spica": (201.2983, -11.1613, -42, -32),
+    "Arcturus": (213.9153, 19.1824, -1093, -1999), "Alphecca": (233.6720, 26.7147, 120, -89),
+    "Zuben Elgenubi": (222.7196, -16.0418, -106, -69), "Zuben Eschamali": (229.2517, -9.3829, -96, -21),
+    "Antares": (247.3519, -26.4320, -12, -23), "Vega": (279.2347, 38.7837, 201, 287),
+    "Deneb Algedi": (326.7602, -16.1273, 263, -296), "Fomalhaut": (344.4127, -29.6222, 329, -164),
+    "Markab": (346.1902, 15.2053, 61, -43)}
+
+
+def star_lon(name, d):
+    """Ecliptic longitude of date. Aberration (20 arcseconds) is ignored."""
+    ra, dec, pra, pdec = STARS[name]
+    years = d / 365.25
+    dec1 = math.radians(dec + pdec * years / 3.6e6)
+    ra1 = math.radians(ra + pra * years / 3.6e6 / math.cos(math.radians(dec)))
+    t = _time(d)
+    return _lonlat(A.Vector(math.cos(dec1) * math.cos(ra1), math.cos(dec1) * math.sin(ra1), math.sin(dec1), t), t)[0]
+
+
+def declination(body, d):
+    lon_, lat = lonlat(body, d)
+    e, x, y = math.radians(obliquity(d)), math.radians(lon_), math.radians(lat)
+    return math.degrees(math.asin(math.sin(y) * math.cos(e) + math.cos(y) * math.sin(e) * math.sin(x)))
+
+
+@functools.lru_cache(maxsize=100000)
 def lonlat(body, d):
     if body in PLANETS:
         t = _time(d)
@@ -117,8 +153,8 @@ def lonlat(body, d):
         return _true_node(d), 0.0
     if body == "Lilith":
         return _lilith(d), None
-    if body == "Chiron":
-        return _chiron_lonlat(d)
+    if body == "Chiron" or body in MINOR:
+        return _small_lonlat(body, d)
     raise KeyError(body)
 
 
@@ -173,3 +209,17 @@ def eclipses(start, end):
         out.append((e.peak.ut, "lunar", e.kind.name.lower()))
         e = A.NextLunarEclipse(e.peak)
     return sorted(out)
+
+
+def lunations(start, end):
+    """New and full Moons as (UT, name)."""
+    out, x, last = [], start, diff(lon("Moon", start), lon("Sun", start))
+    while x < end:
+        nxt = min(x + 1.0, end)
+        now = diff(lon("Moon", nxt), lon("Sun", nxt))
+        if last < 0 <= now:
+            out.append((root(lambda y: diff(lon("Moon", y), lon("Sun", y)), x, nxt, 1e-4), "new_moon"))
+        elif now < last:  # wrapped from +180 to -180
+            out.append((root(lambda y: diff(lon("Moon", y), lon("Sun", y) + 180), x, nxt, 1e-4), "full_moon"))
+        x, last = nxt, now
+    return out

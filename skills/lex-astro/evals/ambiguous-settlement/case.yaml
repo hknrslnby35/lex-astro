@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: ambiguous-settlement
+expected_outcome: |
+  Uzlaşmanın türünü ve eksik tarihleri soran, çıkarımını gösteren ve yanıtı bekleyen kısa bir mesaj.

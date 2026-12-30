@@ -17,7 +17,7 @@ Ekoller arasında tek bir doğru yoktur. Buradaki seçimler tutarlılık için y
 
 ## Aşamalar
 
-Yeni bir makamın önüne geçilen her aşama yeni bir başlangıçtır. Sorulan aşamanın haritası esas, öncekiler arka plandır. Aynı makam önündeki ara adımlar (savunma, bilirkişi, duruşma) yeni harita açmaz; `window` ile esas haritaya bakılır.
+Yeni bir makamın önüne geçilen her aşama yeni bir başlangıçtır. Sorulan aşamanın haritası esas, öncekiler arka plandır. Aynı makam önündeki ara adımlar (savunma, bilirkişi, duruşma) yeni bir esas harita açmaz; `moments` ile eklenir ve `aspects_to_root` üzerinden esas haritaya bağlanır.
 
 ## Birden çok ülke
 
@@ -47,8 +47,8 @@ Soru anlaşıldığı an ve kullanıcının bulunduğu şehir kullanılır. `que
 
 | Durum | Ne okunur? |
 | --- | --- |
-| Saat bilinmiyor | Burçlar ve `stable_aspects`; ev, köşe ve Şans Noktası yok. Ay'ın burcu `null` ise iki olasılığı da belirt |
-| Saat aralığı | Yalnızca `house` değeri dolu olan gezegenlerin evi okunur |
+| Saat bilinmiyor | Burçlar, `stable_aspects`, `matter.significators`, transitler ve yürütmeler; ev, köşe ve Arap noktası yok. Ay'ın burcu `null` ise iki olasılığı da belirt |
+| Saat aralığı | Yalnızca `house` değeri dolu olan gezegenlerin evi ve `stable_house_rulers` içindeki ev yöneticileri okunur |
 | Başlangıç bilinmiyor | Soru haritası |
 | Kullanıcının şehri bilinmiyor ve sorulamıyor | Ülkenin başkentini varsay, bunu söyle. `relocate` ile iki üç uzak şehri dene; yalnızca bütün şehirlerde aynı kalan ev yöneticileri kullanılır, ev yerleşimleri kullanılmaz. Güç en fazla "karışık" olur |
 | Ülke var, şehir yok | Başkenti temsilen kullan ve söyle |

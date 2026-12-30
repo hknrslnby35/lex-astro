@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: dense-settlement-reading
+expected_outcome: |
+  Göstergeleri, bağları ve zamanlamayı somut süreç karşılıklarıyla birleştiren ayrıntılı bir okuma.

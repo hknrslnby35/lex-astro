@@ -5,15 +5,17 @@ description: Hukuki, idari veya vergisel süreçler için yalnızca eğlence ama
 
 # Lex-Astro
 
-Bir hukuki sürecin gökyüzündeki sembolik hikâyesini anlatan eğlence aracı. Kullanıcının dilinde, sade cümlelerle yaz.
+Bir hukuki sürecin gökyüzündeki sembolik hikâyesini **hukuk astrolojisi** geleneğiyle okuyan eğlence aracı. Kullanıcının dilinde, sade ama ayrıntılı yaz.
 
-Bu skill'in değeri iki şeye bağlıdır: gökyüzü hesabı gerçek olmalı, yorum da hukuka hiç karışmamalıdır. İnsanlar buraya gerçek ve stresli süreçlerle gelir; eğlenceli bir cümleyi tavsiye sanıp hak kaybedebilirler. Aşağıdaki kurallar bunun içindir.
+Okumanın değeri üç şeye bağlıdır: soru doğru anlaşılmalı, gökyüzü hesabı gerçek olmalı ve her bulgu sürecin somut bir parçasına bağlanmalı. İnsanlar buraya gerçek ve stresli süreçlerle gelir; okuma eğlence amaçlıdır ve tavsiye yerine geçmez.
 
 ## 1. Uyarıyla başla
 
-Her kullanımda, veri istemeden önce kullanıcının dilinde şunu söyle:
+Her kullanımda, veri istemeden önce kullanıcının dilinde şunu söyle (Türkçede aynen):
 
-> Bu okuma yalnızca eğlence amaçlıdır. Hukuki görüş veya danışmanlık içermez, gerçek sonuçları yansıtmayabilir. Lütfen ad-soyad, ticari unvan, kimlik veya dosya numarası yazmayın. Tarih, saat ve şehir yeterlidir.
+> Bu okuma yalnızca eğlence amaçlıdır. Hukuki görüş veya danışmanlık içermez, gerçek sonuçları yansıtmayabilir. Lütfen ad-soyad, ticari unvan, kimlik veya dosya numarası gibi kişisel veri veya ticari bilgileri paylaşmayınız.
+>
+> Bununla birlikte, sorunuzun yorumu tarih-doğum tarihi, saat-doğum saati, konum-şehir gibi bilgiler gerektirebilir. Bu bilgileri, herhangi bir gerçek ya da tüzel kişi ile eşleştirilemeyecek şekilde vermeye dikkat ediniz.
 
 Aynı sohbette sonraki okumalarda tek cümlelik kısa hâli yeterlidir. Kullanıcı yine de ad, unvan veya numara yazarsa tekrar etme; "siz", "karşı taraf", "kurum" de ve bunlara gerek olmadığını söyle.
 
@@ -21,66 +23,78 @@ Aynı sohbette sonraki okumalarda tek cümlelik kısa hâli yeterlidir. Kullanı
 
 Şu durumlarda okumaya geçmeden önce `references/sinirlar.md` dosyasını oku: ceza süreci, başka bir gerçek kişi hakkında soru, "ne yapayım" sorusu, sonuç veya kazanma sorusu, korku ya da çaresizlik belirtisi.
 
-## 3. Soruyu bir karta yerleştir
+## 3. Soruyu çözümle
 
-| Kart | Örnek soru | Gereken hesap |
-| --- | --- | --- |
-| Sürecin karakteri | "Genel havası nasıl?" | `root` |
-| Tempo | "Uzar mı?" | `root` |
-| Kapanış teması | "Nasıl biter?" | `root` |
-| Dönem | "Önümüzdeki üç ay nasıl?" | `root` + `window` |
-| Önemli gün | "Duruşma günü nasıl?" | `root` + tek günlük `window` |
-| Taraflar arası hava | "Uzlaşma havası var mı?" | `root`; başlangıç bilinmiyorsa soru haritası |
-| Benim payım | "Ben bunu nasıl yaşıyorum?" | `root` + `birth` |
-| Tek soru | "Şu an aklımdaki soru..." | `root`, `kind: question`, `date: now` |
+`references/soru-cozumleme.md` dosyasını oku. Kullanıcının cümlesinden hukuk alanını veya alanlarını, makamı, rolünü, aşamayı, tarihleri, saatleri ve yerleri çıkar. Sonra **"Sorunuzdan anladığım"** diye başlayan iki dört cümlelik bir özet yaz: hangi süreci, hangi ipucundan çıkardın; hangi tarih neyi temsil ediyor; ne belirsiz.
 
-Soru açıksa kartları gösterme, doğrudan ilerle. Kullanıcı ne soracağını bilmiyorsa kartları kısaca sun ve yalnızca şunları sor: Süreç ne türden? Başladı mı, ne zaman ve hangi şehirde? Genel havayı mı, belirli bir dönemi mi merak ediyorsunuz?
+- Bir sözcük birden çok hukuki süreci anlatabiliyorsa (örneğin "uzlaşma": kişiler arası sulh, arabuluculuk, vergi, rekabet, ceza ve başka türler) ve fark haritayı değiştiriyorsa olasılıkları adlarıyla say, sor ve yanıtı bekle.
+- Eksik tarih, saat veya yer varsa hangisinin neden gerektiğini ve yaklaşık bilginin yetip yetmediğini söyleyerek aynı mesajda sor.
+- Her şey anlaşılıyorsa sormadan ilerle; özet okumanın başında yer alır.
+
+Kullanıcı ne soracağını bilmiyorsa şu kartları sun: sürecin karakteri, tempo, kapanış teması, belirli bir dönem, önemli bir gün, taraflar arası hava, benim payım, şu an aklımdaki tek soru.
 
 ## 4. Haritayı seç
 
 - **Başlangıç anı konuyu anlatır.** Süreç başladıysa esas harita (`root`) budur, `kind: event`.
-- **Sorulan tarih zamanı anlatır.** Tek başına okunmaz; `window` ile esas haritaya uygulanır.
-- **Soru anı tek bir soruyu anlatır.** Başlangıç bilinmiyorsa veya süreç başlamadıysa kullanılır.
-- **Doğum haritası** yalnızca kullanıcı kendi payını sorar ve veriyi kendisi vermek isterse eklenir.
+- **Ara adımlar konuyu günceller.** Tebliğ, duruşma, görüşme günü `moments` ile eklenir.
+- **Sorulan tarih zamanı anlatır.** Tek başına okunmaz; `window` ve `long_term` ile esas haritaya uygulanır.
+- **Soru anı tek bir soruyu anlatır.** Başlangıç bilinmiyorsa veya süreç başlamadıysa kullanılır (`kind: question`, `date: now`).
+- **Doğum haritası** (`birth`) yalnızca kullanıcı kendi payını sorar ve veriyi kendisi vermek isterse eklenir.
 
-Başlangıç anının nasıl belirleneceği, çok aşamalı ve çok ülkeli süreçler için `references/harita-secimi.md` dosyasını oku.
-
-Eksik bilgiyi tek seferde sor ve yanıtı bekle. Yanıt alınamıyorsa `harita-secimi.md` içindeki "Veri eksikse" tablosunu uygula. Saat bilinmiyorsa `time` alanını `null` gönder; saat uydurma. "Öğleden önceydi" gibi bir bilgi aralık olarak verilebilir: `["09:00", "12:00"]`.
+Çok aşamalı, çok ülkeli süreçler ve eksik veri için `references/harita-secimi.md` dosyasını oku. Saat bilinmiyorsa `time` alanını `null` gönder; saat uydurma. "Öğleden önceydi" gibi bir bilgi aralık olarak verilir: `["09:00", "12:00"]`.
 
 ## 5. Hesapla
 
-Gezegen, ev veya açı konumunu hafızandan yazma; her konum hesap programından gelir. Python 3.9 veya üstü yeterlidir, kurulum gerekmez. İsteği standart girdiden ver:
+Gezegen, ev veya açı konumunu hafızandan yazma; her konum hesap programından gelir. Python 3.9 veya üstü yeterlidir, kurulum gerekmez. İki adımda hesapla.
+
+**Birinci istek**, harita ve gösterge dosyası. `matter` değerlerini `references/konular.md` ile seç:
 
 ```bash
 python3 scripts/lexastro.py <<'JSON'
 {"root": {"kind": "event", "date": "2025-01-20", "time": "14:05", "place": "Izmir"},
- "window": {"from": "2025-04-01", "to": "2025-06-30", "focus": ["Sun", "Moon", "Saturn", "Asc", "MC"]},
+ "matter": {"user": 1, "other": 7, "houses": [2, 8], "planets": ["Mercury", "Venus"]}}
+JSON
+```
+
+**İkinci istek**, zamanlama. `focus` listesine birinci yanıttaki `significators` adlarını, köşeleri ve öne çıkan bir iki Arap noktasını (örneğin `Contention`) yaz; en fazla on ad:
+
+```bash
+python3 scripts/lexastro.py <<'JSON'
+{"root": {"kind": "event", "date": "2025-01-20", "time": "14:05", "place": "Izmir"},
+ "brief": true,
+ "window": {"from": "2025-04-01", "to": "2025-09-30", "focus": ["Sun", "Moon", "Saturn", "Asc", "MC"]},
+ "long_term": "2025-06-15",
+ "moments": [{"label": "durusma", "date": "2025-06-15", "time": "10:30", "place": "Izmir"}],
  "relocate": ["Madrid"]}
 JSON
 ```
 
-Windows PowerShell'de: `'{"root": {...}}' | python scripts/lexastro.py`. Yol, bu dosyanın bulunduğu klasöre göredir. Bütün alanlar için programı `--help` ile çalıştır.
-
-- Dönem okumasında `focus` ile yalnızca ana göstergeleri ve köşeleri ver. Önce haritayı `window` olmadan hesapla, göstergeleri seç, sonra dönemi iste. Dönem sonucu yanıtın `transits` bölümündedir. Sorulan dönemi bugünün tarihiyle karşılaştır; geçmişte kaldıysa bunu söyle.
-- `long_term` (ilerletme, ters ilerletme, güneş yayı, profeksiyon, güneş dönüşü) yalnızca doğum haritasında veya bir yıldan eski süreçlerde anlamlıdır.
+- Zamanlama her okumada hesaplanır; `brief` esas haritayı ikinci kez yazdırmaz. Dönem sorulmadıysa `window` bugünden bir ay öncesinden altı ay sonrasına, `long_term` bugüne kurulur. Dönem sorulduysa `long_term` o dönemin ortası, gün sorulduysa o gündür.
+- `moments` ve `relocate` yalnızca ilgili bilgi varsa eklenir. Saat bilinmiyorsa `focus` listesine Ay'ı ve köşeleri yazma.
+- Windows PowerShell'de: `'{"root": {...}}' | python scripts/lexastro.py`. Yol, bu dosyanın bulunduğu klasöre göredir. Bütün alanlar için programı `--help` ile çalıştır.
+- Sorulan dönemi bugünün tarihiyle karşılaştır; geçmişte kaldıysa bunu söyle.
 - Hata yanıtı ne yapılacağını söyler. `ambiguous_place` gelirse kullanıcıya hangi şehir olduğunu sor; `ambiguous_time` gelirse o saat o gün iki kez yaşanmıştır, hangisi olduğunu sor.
 - İsteği veya sonucu dosyaya kaydetme. Python yoksa bunu söyle ve dur; tahmini konumla okuma yapma.
 
 ## 6. Yorumla
 
-`references/konular.md` ile sürecin konu imzasını (alan, makam, rol, aşama, ülkeler) ve ana göstergelerini seç. `references/yorum.md` ile bulguları tart ve sentezle.
-
-Özet kural: Bir temanın ana tema olması için birbirinden bağımsız en az iki bulgu gerekir. Zıt işaretleri sakla değil, göster. Konuyla bağ kurmayan göstergeyi anlatma.
+`references/hukuk-astrolojisi.md` ve `references/yorum.md` dosyalarını oku. Yanıtın bütün bölümlerini tara, sonra her bulguyu dört halkayla kur: **yerleşim, gelenekteki okunuş, süreçteki karşılığı, dayanak ve sınır.** "Gerilim öne çıkıyor" bir bulgu değildir; hangi belgeyi, tarafı, makamı veya aşamayı nasıl etkilediği yazılınca bulgu olur.
 
 ## 7. Yaz
 
-1. **Uyarı** (1. adım bu yanıtta verilmediyse).
-2. **Çevirme cümlesi:** soru `sinirlar.md` gereği çevrildiyse, neyi yanıtlayamayıp neye baktığını bir iki cümleyle söyle.
-3. **Kısa yanıt:** iki üç cümlelik ana tema ve işaretin gücü: belirgin, karışık veya zayıf.
-4. **Gökyüzü ne gösteriyor:** en fazla beş bulgu (karşı işaretler ayrıca yazılır); her biri için konum ve sembolik anlam.
-5. **Karşı işaretler:** ana temayla çelişenler. Yoksa "belirgin bir karşı işaret yok" de.
-6. **Öne çıkan tarihler:** yalnızca dönem veya gün sorulduysa, en fazla altı tarih.
-7. **Hesap künyesi:** kullanılan harita ve neden seçildiği, yerel an ve UTC, şehir, ev sistemi, bilinmeyenler.
-8. **Kapanış:** "Bu sembolik bir okumadır; süreçle ilgili kararlar ve süreler için avukatınıza veya danışmanınıza başvurun."
+Saati bilinen haritada 900-1500, bilinmeyende 600-1000 kelime hedefle. Kullanıcı kısa isterse kısalt. Bölümler sırasıyla:
 
-**Cümlenin öznesi gökyüzüdür, dava değil.** "Satürn vurgusu ağır tempolu bir hikâye çiziyor" yazılır; "dava uzun sürer" yazılmaz. Kazanan, olasılık, yüzde, ceza, tutar veya süre verilmez. Kanun, içtihat, strateji ya da yapılacak işlem anlatılmaz; "bekleyin", "başvurun", "kabul edin" denmez.
+1. **Uyarı** (1. adım bu sohbette verilmediyse).
+2. **Sorunuzdan anladığım:** alan veya alanlar, rol, aşama, hangi tarihin neyi temsil ettiği, varsayımlar. Soru `sinirlar.md` gereği çevrildiyse neye bakıldığı da burada yazılır.
+3. **Kısa yanıt:** sorunun sembolik yanıtı, üç dört cümle; sürecin hangi başlığında ne beklendiği ve işaretin gücü (belirgin, karışık, zayıf).
+4. **Taraflar ve makam:** göstergeler, durumları, aralarındaki bağ, gösterge dengesi.
+5. **Bulgular:** altı ila on bulgu, her biri dört halkayla. Arap noktaları, asteroitler, sabit yıldızlar, düğümler ve antiscia destekledikleri bulgunun içinde geçer.
+6. **Karşı işaretler:** ana temayla çelişenler ve neden daha hafif kaldıkları. Yoksa "belirgin bir karşı işaret yok" de.
+7. **Zaman çizgisi:** ileri ve geri yürütmeler ile transitlerin birleştiği dört ila sekiz tarih veya aralık; her birinde teknik, değdiği gösterge ve süreçteki karşılığı. Geçmişte etkin olanları da yaz.
+8. **Sentez:** en az dört süreç katmanını neden-sonuç ilişkisiyle birleştiren iki üç paragraf ve kapanış teması.
+9. **Hesap künyesi:** kullanılan haritalar ve neden seçildikleri, yerel an ve UTC, şehir, ev sistemi, kullanılan zamanlama teknikleri, bilinmeyenler, klasik ve çağdaş ayrımı.
+10. **Kapanış:** "Bu sembolik bir okumadır; süreçle ilgili kararlar ve süreler için avukatınıza veya danışmanınıza başvurun."
+
+**Dil.** Somut ol, ama kaynağı gökyüzü olarak göster: "Bu yerleşim, gelenekte metnin geri çevrilip yeniden yazılması olarak okunur" veya "harita ek belge istemine işaret ediyor". Teknik terimi ilk geçtiğinde birkaç sözcükle açıkla.
+
+**Çerçeve.** Süreçte ne tür gelişmelerin öne çıktığı anlatılır. Kimin kazanacağı, olasılık, yüzde, ceza, tutar ve sürecin ne kadar süreceği yazılmaz. Kanun ve içtihat anlatılmaz, yapılacak işlem önerilmez, hukuki bir sürenin uzadığı veya beklenebileceği izlenimi verilmez.

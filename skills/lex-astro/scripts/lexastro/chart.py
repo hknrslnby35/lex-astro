@@ -141,7 +141,7 @@ def positions(d):
     return {b: (sky.lon(b, d), sky.speed(b, d)) for b in bodies()}
 
 
-def _solar_condition(name, lon, sun):
+def solar_condition(name, lon, sun):
     if name in ("Sun", "Moon") or name not in CLASSICAL:
         return None
     gap = abs(diff(lon, sun))
@@ -162,7 +162,7 @@ def build(utc, place, system, extras=True):
             row["retrograde"] = speed < 0
         if name in CLASSICAL:
             row["dignity"] = dignity.of(name, lon, day)
-            cond = _solar_condition(name, lon, pos["Sun"][0])
+            cond = solar_condition(name, lon, pos["Sun"][0])
             if cond:
                 row["solar_condition"] = cond
         table[name] = row
@@ -260,6 +260,9 @@ def compute(m, system=None):
             grid.append((d, used, cusps, asc, mc))
         result["house_system"] = grid[0][1]
         result["angle_signs"] = {n: list(dict.fromkeys(sign(g[i]) for g in grid)) for n, i in (("Asc", 3), ("MC", 4))}
+        result["stable_house_rulers"] = {
+            i + 1: dignity.RULERS[int(grid[0][2][i] // 30) % 12] for i in range(12)
+            if len({int(g[2][i] // 30) % 12 for g in grid}) == 1}
         for name in table:
             hs = {houses.house_of(sky.lon(name, g[0]), g[2]) for g in grid}
             table[name]["house"] = hs.pop() if len(hs) == 1 else None

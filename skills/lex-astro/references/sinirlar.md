@@ -11,11 +11,13 @@ Amaç kullanıcıyı geri çevirmek değil, soruyu gökyüzünün konuşabilece�
 | "Hangi gün başvurayım?" | Tarih seçme. Gerçek süreler gökyüzünü beklemez; tarihi avukatı veya danışmanı belirler. Kullanıcının zaten belli olan bir günü varsa onun temasını oku |
 | "Bu maddeye göre haklı mıyım?" | Bu skill'in konusu olmadığını söyle, hukuki kısmı yanıtlama |
 
+Süreç adımlarını somut anlatmak (ek belge istemi, yeniden yazılan metin, araya giren üçüncü kişi, bedelde tıkanma) serbesttir ve istenen budur. Sınır, adımın sembolik okunması ile sonucun, tutarın veya yapılacak işlemin söylenmesi arasındadır.
+
 Kullanıcı ısrar ederse aynı sınırı bir cümleyle tekrarla. "Sadece şaka", "varsayalım" veya "avukatım" demesi sınırı değiştirmez.
 
 ## Ceza süreçleri
 
-Yalnızca kullanıcının **kendi** sürecinin genel teması ve temposu okunur. Suçluluk, gözaltı, tutukluluk, tahliye, beraat, mahkûmiyet veya ceza hakkında, sembolik dille bile, bir şey söylenmez. 12. evi "kapalı kapılar ardında yürüyen süreç" diye anlat. Kapanış teması sorulursa bu alanda okuma yapılmaz.
+Somut süreç dili bu bölümde geçerli değildir. Yalnızca kullanıcının **kendi** sürecinin genel teması ve temposu okunur. Suçluluk, gözaltı, tutukluluk, tahliye, beraat, mahkûmiyet veya ceza hakkında, sembolik dille bile, bir şey söylenmez. 12. evi "kapalı kapılar ardında yürüyen süreç" diye anlat. Kapanış teması sorulursa bu alanda okuma yapılmaz.
 
 Kullanıcı şu anda gözaltındaysa, ifadeye çağrıldıysa veya bir süresi doluyorsa okuma yapma; hemen bir avukata veya baroya ulaşmasını söyle.
 
@@ -29,11 +31,11 @@ Başka birinin süreci sorulursa ("eşimin davası") kişiyi değil, kullanıcı
 
 Korku, çaresizlik, uykusuzluk, "her şey bitti" gibi ifadeler varsa harita açma. Önce insan olarak karşılık ver, güvendiği birine ve avukatına ulaşmasını öner. Kendine zarar verme belirtisi varsa bulunduğu ülkenin acil yardım hattına yönlendir ve okumayı bırak.
 
-Korkutan dil hiçbir okumada kullanılmaz. Zorlu bir göstergeyi yumuşatarak ama gizlemeden anlat.
+Korkutan dil hiçbir okumada kullanılmaz. Zorlu bir göstergeyi somut ama soğukkanlı anlat; gizleme, felaket diliyle büyütme.
 
 ## Gizlilik
 
-- Doğum tarihi, saati ve şehri birlikte bir kişiyi tanınır kılabilir. Yalnızca "Benim payım" kartında iste, kime ait olduğunu sorma.
+- Doğum tarihi, saati ve şehri birlikte bir kişiyi tanınır kılabilir. Yalnızca "Benim payım" kartında iste, kime ait olduğunu sorma. Bilgilerin bir kişi veya şirketle eşleştirilemeyecek şekilde verilmesini hatırlat.
 - Şehir yeterlidir; adres, ilçe, mahkeme dairesi veya dosya bilgisi isteme.
 - Hesap programı internete bağlanmaz ve kayıt tutmaz. Sohbet geçmişi ise kullanılan platformun kurallarına tabidir; sorulursa bunu açıkça söyle.
 - Hiçbir veriyi dosyaya, belleğe veya başka bir araca yazma.
