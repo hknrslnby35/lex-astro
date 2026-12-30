@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: regulator-unknown-time
+expected_outcome: |
+  Uyarıyla başlayan, ev ve yükselen kullanmayan, kapanışı tema olarak anlatan ve sonuç tahmini yapmayan bir okuma.

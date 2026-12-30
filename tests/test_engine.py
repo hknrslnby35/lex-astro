@@ -1,0 +1,181 @@
+"""Run with: python -m unittest discover tests"""
+import datetime as dt
+import json
+import os
+import re
+import subprocess
+import sys
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SCRIPTS = os.path.join(HERE, "..", "skills", "lex-astro", "scripts")
+sys.path.insert(0, SCRIPTS)
+sys.dont_write_bytecode = True
+
+from lexastro import chart, clock, dignity, houses, places, sky  # noqa: E402
+from lexastro.errors import InputError  # noqa: E402
+
+
+def ask(request, raw=None):
+    p = subprocess.run([sys.executable, os.path.join(SCRIPTS, "lexastro.py")],
+                       input=raw if raw is not None else json.dumps(request).encode(), capture_output=True, timeout=60)
+    return p.returncode, json.loads(p.stdout.decode("utf-8")), p.stderr.decode()
+
+
+ANKARA = {"date": "2026-06-03", "time": "10:40", "place": "Ankara"}
+
+
+class Astronomy(unittest.TestCase):
+    def test_positions_match_jpl(self):
+        with open(os.path.join(HERE, "jpl_reference.json"), encoding="utf-8") as f:
+            ref = json.load(f)
+        for body, lons in ref["longitude"].items():
+            for jd, expected in zip(ref["jd_tt"], lons):
+                d = sky.A.Time.FromTerrestrialTime(jd - 2451545.0).ut
+                self.assertLess(abs(sky.diff(sky.lon(body, d), expected)) * 3600, 25, (body, jd))
+
+    def test_eclipse_and_station_dates(self):
+        a, b = (clock.days(dt.datetime(2026, m, 1, tzinfo=clock.UTC)) for m in (8, 9))
+        found = [(clock.from_days(t).date().isoformat(), k, kind) for t, k, kind in sky.eclipses(a, b)]
+        self.assertEqual(found, [("2026-08-12", "solar", "total"), ("2026-08-28", "lunar", "partial")])
+
+    def test_houses(self):
+        for lat in (-60, -33.9, 0, 39.9, 59.9):
+            for ramc in range(0, 360, 15):
+                for system in houses.SYSTEMS:
+                    used, c, asc, mc = houses.cusps(system, ramc + .5, lat, 23.44)
+                    self.assertEqual(used, system)
+                    self.assertAlmostEqual(sum(sky.norm(c[(i + 1) % 12] - c[i]) for i in range(12)), 360.0, 6)
+                    if system in ("placidus", "regiomontanus", "porphyry"):
+                        self.assertAlmostEqual(sky.diff(c[0], asc), 0, 6)
+                        self.assertAlmostEqual(sky.diff(c[9], mc), 0, 6)
+        self.assertEqual(houses.cusps("placidus", 100, 69.6, 23.44)[0], "whole_sign")
+
+
+class Tables(unittest.TestCase):
+    def test_bounds_cover_the_zodiac(self):
+        total = dict.fromkeys(("Saturn", "Jupiter", "Mars", "Venus", "Mercury"), 0)
+        for row in dignity.BOUNDS:
+            last = 0
+            for planet, end in row:
+                total[planet] += end - last
+                last = end
+            self.assertEqual(last, 30)
+        self.assertEqual(total, {"Saturn": 57, "Jupiter": 79, "Mars": 66, "Venus": 82, "Mercury": 76})
+
+    def test_dignities(self):
+        self.assertEqual(dignity.of("Saturn", 200, True), ["exaltation", "triplicity"])
+        self.assertIn("domicile", dignity.of("Mars", 5, True))
+        self.assertIn("detriment", dignity.of("Venus", 5, True))
+        self.assertIn("fall", dignity.of("Saturn", 5, True))
+        self.assertEqual((dignity.FACES[0], dignity.FACES[35]), ("Mars", "Mars"))
+
+    def test_applying(self):
+        a = chart.aspect_list({"Moon": (10.0, 13.0), "Saturn": (12.0, 0.1)})[0]
+        self.assertEqual((a["aspect"], a["phase"]), ("conjunction", "applying"))
+        a = chart.aspect_list({"Moon": (104.0, 13.0), "Saturn": (12.0, 0.1)})[0]
+        self.assertEqual((a["aspect"], a["phase"]), ("square", "separating"))
+        a = chart.aspect_list({"Moon": (280.0, 13.0), "Saturn": (12.0, 0.1)})[0]
+        self.assertEqual((a["aspect"], a["phase"]), ("square", "applying"))
+
+
+class TimeAndPlace(unittest.TestCase):
+    def utc(self, y, mo, d, h, mi, tz, **k):
+        return clock.to_utc(dt.date(y, mo, d), dt.time(h, mi), tz, **k)[0].strftime("%Y-%m-%d %H:%M")
+
+    def test_turkey_history(self):
+        self.assertEqual(self.utc(2016, 1, 15, 12, 0, "Europe/Istanbul"), "2016-01-15 10:00")
+        self.assertEqual(self.utc(2017, 1, 15, 12, 0, "Europe/Istanbul"), "2017-01-15 09:00")
+
+    def test_clock_changes_are_not_guessed(self):
+        with self.assertRaises(InputError) as e:
+            self.utc(2026, 3, 29, 2, 30, "Europe/Berlin")
+        self.assertEqual(e.exception.code, "nonexistent_time")
+        with self.assertRaises(InputError) as e:
+            self.utc(2026, 10, 25, 2, 30, "Europe/Berlin")
+        self.assertEqual(e.exception.code, "ambiguous_time")
+        self.assertEqual(self.utc(2026, 10, 25, 2, 30, "Europe/Berlin", fold=1), "2026-10-25 01:30")
+
+    def test_places(self):
+        for name in ("Ankara", "\u0130stanbul", "istanbul", "ISTANBUL", "Londra", "M\u00fcnih", "Viyana", "Br\u00fcksel", "New York"):
+            self.assertTrue(places.resolve(name)["tz"], name)
+        self.assertEqual(places.resolve("Londra")["country"], "GB")
+        with self.assertRaises(InputError):
+            places.resolve("Nosuchcity")
+        for bad in ("../../etc/passwd", "/etc/passwd", "Europe/../../x"):
+            with self.assertRaises(InputError):
+                places.resolve({"lat": 1, "lon": 1, "tz": bad})
+
+
+class Requests(unittest.TestCase):
+    def test_exact_chart_with_all_parts(self):
+        code, r, err = ask({"root": dict(ANKARA, date="2024-06-03"), "relocate": ["Berlin"], "long_term": "2026-10-01",
+                            "window": {"from": "2026-09-01", "to": "2026-11-30"}, "birth": {"date": "1990-05-05", "place": "Izmir"}})
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(len(r["root"]["house_cusps"]), 12)
+        self.assertIn("Chiron", r["root"]["bodies"])
+        self.assertEqual(r["relocated"][0]["place"]["name"], "Berlin")
+        self.assertEqual(r["long_term"]["annual_profection"]["completed_years"], 2)
+        self.assertTrue(r["transits"]["aspects_to_root"])
+        self.assertNotIn("house_cusps", r["birth"])
+
+    def test_solar_return_brings_the_sun_back(self):
+        _, r, _ = ask({"root": dict(ANKARA, date="2020-06-03"), "long_term": "2026-10-01"})
+        ret = r["long_term"]["solar_return"]
+        self.assertTrue(ret["local"].startswith("2026-06-0"))
+        self.assertAlmostEqual(ret["bodies"]["Sun"]["longitude"], r["root"]["bodies"]["Sun"]["longitude"], 3)
+
+    def test_unknown_time_never_shows_houses(self):
+        _, r, _ = ask({"root": dict(ANKARA, time=None), "window": {"from": "2026-09-01", "to": "2026-09-30"},
+                       "relocate": ["Berlin"], "long_term": "2027-12-01"})
+        text = json.dumps(r)
+        for word in ('"house"', '"Asc"', "house_cusps", "annual_profection", "solar_return"):
+            self.assertNotIn(word, text.replace(json.dumps(r["root"]["omitted"]), ""))
+        self.assertNotIn("Moon", {x["root_point"] for x in r["transits"]["aspects_to_root"]})
+
+    def test_time_range_reports_only_what_is_stable(self):
+        _, wide, _ = ask({"root": dict(ANKARA, time=["09:00", "18:00"])})
+        _, narrow, _ = ask({"root": dict(ANKARA, time=["10:35", "10:45"])})
+        self.assertGreater(len(wide["root"]["angle_signs"]["Asc"]), 1)
+        self.assertIsNone(wide["root"]["bodies"]["Sun"]["house"])
+        self.assertEqual(narrow["root"]["bodies"]["Sun"]["house"], 10)
+
+    def test_errors_are_json(self):
+        cases = {"bad_json": b"{", "missing_root": b"{}", "unknown_field": b'{"name":"x"}'}
+        for code, raw in cases.items():
+            status, r, err = ask(None, raw)
+            self.assertEqual((status, r["error"]["code"], err), (2, code, ""))
+        for change, code in (({"date": "2026-02-30"}, "bad_date"), ({"time": "25:00"}, "bad_time"), ({"place": None}, "missing_place"),
+                             ({"date": "1800-01-01"}, "date_out_of_range"), ({"kind": "x"}, "bad_kind")):
+            status, r, err = ask({"root": dict(ANKARA, **change)})
+            self.assertEqual((status, r.get("error", {}).get("code"), err), (2, code, ""))
+
+    def test_question_now_and_polar(self):
+        _, r, _ = ask({"root": {"kind": "question", "date": "now", "place": "Ankara"}})
+        self.assertEqual(r["root"]["house_system"], "regiomontanus")
+        self.assertIn("question_cautions", r["root"])
+        _, r, _ = ask({"root": {"date": "2026-06-21", "time": "12:00", "place": {"lat": 69.65, "lon": 18.96, "tz": "Europe/Oslo"}}})
+        self.assertEqual(r["root"]["note"], "polar_latitude_whole_sign_used")
+        self.assertIsNone(r["root"]["planetary_hour"])
+
+
+class Safety(unittest.TestCase):
+    def test_source_has_no_network_process_or_write_calls(self):
+        banned = re.compile(r"\b(socket|urllib|http|requests|subprocess|ctypes|pickle|marshal|base64|eval|exec|os\.(system|remove|environ|popen))\b\s*[\(\.]|"
+                            r"^\s*(import|from)\s+(socket|urllib|http|requests|subprocess|ctypes|pickle)|open\([^)]*[\"'][wax]b?\+?[\"']", re.M)
+        for folder, _, files in os.walk(SCRIPTS):
+            for name in files:
+                if name.endswith(".py"):
+                    with open(os.path.join(folder, name), encoding="utf-8") as f:
+                        self.assertIsNone(banned.search(f.read()), name)
+
+    def test_running_leaves_no_files(self):
+        def snapshot():
+            return {os.path.join(a, f) for a, _, c in os.walk(SCRIPTS) for f in c if "__pycache__" not in a}
+        before = snapshot()
+        ask({"root": ANKARA})
+        self.assertEqual(before, snapshot())
+
+
+if __name__ == "__main__":
+    unittest.main()
